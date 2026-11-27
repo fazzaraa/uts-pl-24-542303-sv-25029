@@ -17,4 +17,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::apiResource('books', BookController::class);
     Route::post('books/{book}/loan', [LoanController::class, 'store']);
+    Route::delete('books/{book}/loan', [LoanController::class, 'destroy']);
 });

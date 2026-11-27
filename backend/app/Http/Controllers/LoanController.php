@@ -68,4 +68,26 @@ class LoanController extends Controller
 
         return response()->json($loan, 201);
     }
+
+    public function destroy(Request $request, int $book): JsonResponse
+    {
+        $book = $this->findOwned($request, $book);
+        $loan = $book->loan;
+
+        if ($loan === null) {
+            return response()->json(['message' => 'Buku tidak sedang dipinjam.'], 404);
+        }
+
+        // Pengembalian = baris pinjaman dihapus (riwayat tidak disimpan, lihat PRD.md).
+        $loan->delete();
+
+        Log::info('loan.returned', [
+            'actor' => $request->user()->id,
+            'action' => 'menandai buku dikembalikan',
+            'cause' => 'pengguna menandai pinjaman selesai',
+            'book_id' => $book->id,
+        ]);
+
+        return response()->json(['message' => 'Buku dikembalikan.']);
+    }
 }
