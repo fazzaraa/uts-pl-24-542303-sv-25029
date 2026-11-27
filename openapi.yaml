@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: Pustaka Mini - API Peminjaman Buku
+  version: 1.0.0
+  description: |
+    Kontrak fitur peminjaman buku (lihat PRD.md dan erd.md).
+    Semua endpoint wajib login (Bearer token Sanctum).
+    Kode error: 401 tanpa token, 404 buku bukan milik user atau tidak ada,
+    409 buku sedang dipinjam, 422 data tidak valid.
+servers:
+  - url: http://localhost:8000/api
+security:
+  - bearerAuth: []
+paths:
+  /books/{book}/loan:
+    parameters:
+      - name: book
+        in: path
+        required: true
+        schema: { type: integer }
+    post:
+      summary: Pinjamkan buku milik sendiri
+      description: |
+        Aturan: status buku tidak boleh `want`; buku belum sedang dipinjam;
+        due_on antara hari ini dan hari ini + 30 hari. `loaned_on` diisi server (hari ini).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoanInput' }
+            example: { borrower_name: Sinta, due_on: '2026-12-10' }
+      responses:
+        '201':
+          description: Pinjaman dibuat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Buku sedang dipinjam
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: Buku sedang dipinjam. }
+        '422':
+          description: Data tidak valid (status want, due_on lewat/lebih dari 30 hari, nama kosong)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+              example:
+                message: Buku berstatus want belum dimiliki, tidak bisa dipinjamkan.
+                errors: { book: [Buku berstatus want belum dimiliki, tidak bisa dipinjamkan.] }
+    delete:
+      summary: Tandai buku sudah dikembalikan
+      description: Menghapus baris pinjaman (riwayat tidak disimpan); buku bisa dipinjamkan lagi.
+      responses:
+        '200':
+          description: Pinjaman dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Buku dikembalikan. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404':
+          description: Buku bukan milik user, tidak ada, atau tidak sedang dipinjam
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /loans:
+    get:
+      summary: Daftar pinjaman aktif milik user yang login
+      description: Urut jatuh tempo terdekat lebih dulu; hanya buku milik user sendiri.
+      responses:
+        '200':
+          description: Daftar pinjaman (bisa kosong)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LoanWithBook' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  responses:
+    Unauthenticated:
+      description: Tidak ada atau token tidak valid
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Unauthenticated. }
+    NotFound:
+      description: Buku tidak ditemukan atau milik user lain
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    LoanInput:
+      type: object
+      required: [borrower_name, due_on]
+      properties:
+        borrower_name: { type: string, maxLength: 100 }
+        due_on: { type: string, format: date, description: 'Hari ini sampai hari ini + 30 hari' }
+    Loan:
+      type: object
+      properties:
+        id: { type: integer }
+        book_id: { type: integer }
+        borrower_name: { type: string }
+        loaned_on: { type: string, format: date }
+        due_on: { type: string, format: date }
+    LoanWithBook:
+      allOf:
+        - $ref: '#/components/schemas/Loan'
+        - type: object
+          properties:
+            book_title: { type: string }
+    Error:
+      type: object
+      properties:
+        message: { type: string }
+    ValidationError:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
