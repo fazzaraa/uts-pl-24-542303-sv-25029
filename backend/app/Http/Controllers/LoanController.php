@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\Loan;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +19,19 @@ class LoanController extends Controller
     private function findOwned(Request $request, int $id): Book
     {
         return $request->user()->books()->findOrFail($id);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        // Hanya pinjaman atas buku milik user login (join ke books), jatuh tempo terdekat dulu.
+        $loans = Loan::query()
+            ->join('books', 'books.id', '=', 'loans.book_id')
+            ->where('books.user_id', $request->user()->id)
+            ->orderBy('loans.due_on')
+            ->orderBy('loans.id')
+            ->get(['loans.*', 'books.title as book_title']);
+
+        return response()->json($loans);
     }
 
     public function store(Request $request, int $book): JsonResponse
