@@ -10,14 +10,14 @@ services:
     image: mysql:8.0
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE}
-      MYSQL_USER: ${DB_USERNAME}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE:?isi DB_DATABASE di file .env}
+      MYSQL_USER: ${DB_USERNAME:?isi DB_USERNAME di file .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di file .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?isi DB_ROOT_PASSWORD di file .env}
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:?isi DB_ROOT_PASSWORD di file .env}"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -37,22 +37,28 @@ services:
       APP_NAME: Pustaka Mini
       APP_ENV: production
       APP_DEBUG: "false"
-      APP_KEY: ${APP_KEY}
+      APP_KEY: ${APP_KEY:?isi APP_KEY di file .env}
       APP_URL: http://localhost:8000
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: "3306"
-      DB_DATABASE: ${DB_DATABASE}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE: ${DB_DATABASE:?isi DB_DATABASE di file .env}
+      DB_USERNAME: ${DB_USERNAME:?isi DB_USERNAME di file .env}
+      DB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di file .env}
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
       LOG_CHANNEL: stdout
       LOG_LEVEL: info
+    # Hardening: tanpa capability Linux apa pun dan tidak bisa naik hak (setuid/setcap).
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     command: sh -c "php artisan migrate --force && exec frankenphp run --config /etc/caddy/Caddyfile --adapter caddyfile"
-    ports:
-      - "8000:8000"
+    # Tidak ada "ports:" di sini (sengaja): browser mengakses API lewat nginx di frontend
+    # (/api -> backend:8000) dan Prometheus mengambil metrik lewat jaringan internal. Port 8000
+    # di host hanya akan membuka jalan pintas ke API (termasuk /api/metrics) tanpa manfaat.
     # Memanggil /api/health sungguhan: 200 = sehat, 503 = db atau cache bermasalah.
     # file_get_contents() mengembalikan false pada status 4xx/5xx, sehingga check gagal.
     healthcheck:
@@ -74,10 +80,17 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    # Hardening: tanpa capability Linux apa pun dan tidak bisa naik hak (setuid/setcap).
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Satu-satunya pintu masuk aplikasi. Diikat ke 127.0.0.1 supaya tidak terbuka bagi perangkat
+    # lain di jaringan Wi-Fi/LAN; ubah ke "8080:8080" hanya jika memang perlu diakses dari luar laptop.
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:8080"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -100,7 +113,9 @@ services:
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     ports:
-      - "127.0.0.1:9090:9090"   # hanya bisa dibuka dari komputer sendiri
+      # Dipertahankan: UI Prometheus untuk melihat target dan query saat demo. Hanya 127.0.0.1
+      # karena UI ini tanpa autentikasi.
+      - "127.0.0.1:9090:9090"
     depends_on:
       - cadvisor
       - node-exporter
@@ -122,6 +137,8 @@ services:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    # Dipertahankan: dashboard dibuka dari browser. Diikat ke 127.0.0.1 dan dilindungi password
+    # admin dari .env (bukan admin/admin).
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

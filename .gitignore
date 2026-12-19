@@ -6,3 +6,12 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+# Rahasia: semua varian .env kecuali contohnya, plus kunci dan sertifikat
+.env.*
+!.env.example
+**/.env
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
