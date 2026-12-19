@@ -30,7 +30,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\"name\":\"Fazzara\",\"email\":\"fazzara@example.com\",\"password\":\"rahasia123\"}",
+          "raw": "{\"name\":\"Fazzara\",\"email\":\"fazzara@example.com\",\"password\":\"{{password}}\"}",
           "options": {
             "raw": {
               "language": "json"
@@ -72,7 +72,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\"email\":\"fazzara@example.com\",\"password\":\"rahasia123\"}",
+          "raw": "{\"email\":\"fazzara@example.com\",\"password\":\"{{password}}\"}",
           "options": {
             "raw": {
               "language": "json"
@@ -320,6 +320,10 @@
     },
     {
       "key": "token",
+      "value": ""
+    },
+    {
+      "key": "password",
       "value": ""
     }
   ]

@@ -24,21 +24,21 @@ class BookApiTest extends TestCase
         $this->postJson('/api/register', [
             'name' => 'Galih',
             'email' => 'galih@example.com',
-            'password' => 'rahasia123',
+            'password' => 'tes-fixture-Qw7!zK',
         ])->assertCreated()->assertJsonStructure(['user', 'token']);
     }
 
     public function test_login_success_returns_200_and_token(): void
     {
-        User::factory()->create(['email' => 'a@example.com', 'password' => 'rahasia123']);
+        User::factory()->create(['email' => 'a@example.com', 'password' => 'tes-fixture-Qw7!zK']);
 
-        $this->postJson('/api/login', ['email' => 'a@example.com', 'password' => 'rahasia123'])
+        $this->postJson('/api/login', ['email' => 'a@example.com', 'password' => 'tes-fixture-Qw7!zK'])
             ->assertOk()->assertJsonStructure(['token']);
     }
 
     public function test_login_wrong_password_returns_401(): void
     {
-        User::factory()->create(['email' => 'a@example.com', 'password' => 'rahasia123']);
+        User::factory()->create(['email' => 'a@example.com', 'password' => 'tes-fixture-Qw7!zK']);
 
         $this->postJson('/api/login', ['email' => 'a@example.com', 'password' => 'salah'])
             ->assertUnauthorized();
