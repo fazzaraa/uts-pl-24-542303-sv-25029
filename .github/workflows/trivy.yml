@@ -1,0 +1,47 @@
+name: Trivy scan
+
+# Berjalan tiap push ke main/dev DAN tiap Senin 02:00 UTC (09:00 WIB). Jadwal penting:
+# CVE baru muncul untuk image lama walau kode tidak berubah.
+on:
+  push:
+    branches: [main, dev]
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+# Hak minimal untuk GITHUB_TOKEN: scan hanya perlu membaca kode.
+permissions:
+  contents: read
+
+jobs:
+  trivy-image:
+    name: Trivy (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            context: backend
+          - name: frontend
+            context: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image (lokal, tidak di-push)
+        run: docker build -t pustaka-${{ matrix.name }}:scan ${{ matrix.context }}
+
+      # Action dikunci ke commit SHA (v0.36.0), bukan tag. Pada Maret 2026 tag trivy-action
+      # dipindahkan penyerang ke kode berbahaya (GHSA-69fq-xp46-6x23); SHA tidak bisa dipindah.
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: pustaka-${{ matrix.name }}:scan
+          format: table
+          # Hanya temuan yang menuntut tindakan: CRITICAL dan HIGH.
+          severity: CRITICAL,HIGH
+          # Lubang yang belum punya tambalan tidak bisa diperbaiki hari ini, jadi tidak membuat job gagal.
+          ignore-unfixed: true
+          vuln-type: os,library
+          # Gagal (exit 1) bila ada temuan CRITICAL/HIGH yang sudah punya tambalan.
+          exit-code: "1"
