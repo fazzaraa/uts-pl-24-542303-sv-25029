@@ -1,11 +1,14 @@
 # syntax=docker/dockerfile:1
 # Versi base image dikunci dengan tag DAN digest: tag bisa dipindah penerbit image,
 # digest tidak. Varian alpine dipilih karena paling kecil (permukaan serang dan temuan scan lebih sedikit).
-ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.1-php8.3-alpine@sha256:f8e02d2c89026effadd48b47d781957fb55b1734e71757afbcc7347ada6ffe20
+ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.2-php8.3-alpine@sha256:d30cba75fe7e66b0e8b69c7b3b73b72d97d109f89a3bd4ba9ddcedac9a54e487
 
 # ---------- Tahap 1: base (ekstensi PHP) ----------
 FROM ${FRANKENPHP_IMAGE} AS base
-RUN install-php-extensions pdo_mysql zip opcache
+# apk upgrade: mengambil tambalan paket OS yang terbit setelah image dasar dibangun
+# (temuan Trivy: busybox, sqlite-libs). Versi image tetap dikunci; yang diperbarui hanya paket patch.
+RUN apk upgrade --no-cache \
+    && install-php-extensions pdo_mysql zip opcache
 
 # ---------- Tahap 2: vendor (di sini composer dipakai, di image akhir tidak ada) ----------
 FROM base AS vendor

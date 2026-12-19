@@ -15,6 +15,10 @@ RUN npm run build
 # Tahap 2: sajikan file statis dengan nginx non-root (nginxinc/nginx-unprivileged:
 # user "nginx", mendengarkan port 8080, pid dan cache di /tmp).
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+# Tambalan paket OS yang terbit setelah image dasar dibangun (temuan Trivy: brotli, busybox,
+# curl, openssl, libxml2, dst.). Butuh root sebentar; user kembali ke nginx di bawah.
+USER root
+RUN apk upgrade --no-cache
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=nginx:nginx /app/dist /usr/share/nginx/html
 USER nginx
