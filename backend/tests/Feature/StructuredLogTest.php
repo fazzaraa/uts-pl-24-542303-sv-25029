@@ -19,7 +19,7 @@ class StructuredLogTest extends TestCase
         Log::getLogger()->pushHandler($handler);
 
         $register = $this->postJson('/api/register', [
-            'name' => 'Galih', 'email' => 'galih@example.com', 'password' => 'rahasia123',
+            'name' => 'Galih', 'email' => 'galih@example.com', 'password' => 'tes-fixture-Qw7!zK',
         ])->assertCreated();
         $token = $register->json('token');
 
@@ -46,7 +46,7 @@ class StructuredLogTest extends TestCase
         }
 
         $all = json_encode(array_map(fn ($r) => [$r->message, $r->context], $handler->getRecords()));
-        foreach (['rahasia123', 'salahsalah', 'galih@example.com', $token, 'Judul Rahasia'] as $secret) {
+        foreach (['tes-fixture-Qw7!zK', 'salahsalah', 'galih@example.com', $token, 'Judul Rahasia'] as $secret) {
             $this->assertStringNotContainsString($secret, $all);
         }
     }
