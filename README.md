@@ -36,7 +36,9 @@ docker compose ps
 ```
 
 - Frontend: http://localhost:8080
-- API: http://localhost:8000/api/health
+- API (lewat nginx di frontend): http://localhost:8080/api/health
+
+Port yang dipublikasikan ke host hanya `8080` (aplikasi), `9090` (Prometheus) dan `3000` (Grafana), semuanya diikat ke `127.0.0.1`. Backend, MySQL, cAdvisor dan node-exporter hanya bisa dijangkau dari jaringan internal compose.
 
 Data basis data disimpan di volume `db_data` dan tetap ada setelah `docker compose down` (jangan memakai `-v`).
 
